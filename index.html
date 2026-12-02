@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pagos y Transferencias | Konek Print & Tech</title>
+  <title>KonekPay ⚡ | Cobros y Transferencias</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
@@ -17,6 +17,7 @@
       min-height: 100vh;
     }
     .card {
+      position: relative;
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 20px;
@@ -24,6 +25,22 @@
       width: 100%;
       max-width: 400px;
       box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
+    .lock-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid #334155;
+      color: #94a3b8;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .header { text-align: center; margin-bottom: 20px; }
     .badge {
@@ -51,6 +68,7 @@
       margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
     }
     .tag-free {
       background: rgba(34, 197, 94, 0.15);
@@ -59,7 +77,7 @@
       border-radius: 8px;
       font-size: 11px;
     }
-    .bank-info { font-size: 13px; color: #cbd5e1; margin-bottom: 10px; line-height: 1.4; }
+    .bank-info { font-size: 13px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.5; }
     .btn {
       display: block;
       width: 100%;
@@ -71,68 +89,189 @@
       text-align: center;
       text-decoration: none;
       cursor: pointer;
-      transition: transform 0.1s;
     }
-    .btn:active { transform: scale(0.98); }
     .btn-copy { background: #38bdf8; color: #0f172a; margin-bottom: 8px; }
     .btn-wa { background: #22c55e; color: #052e16; }
     .btn-mp { background: #009ee3; color: #ffffff; }
-    .btn-pp { background: #003087; color: #ffffff; border: 1px solid #0079c1; }
-    .note {
-      font-size: 11px;
-      color: #94a3b8;
-      margin-top: 8px;
-      line-height: 1.35;
-    }
+    .btn-save { background: #38bdf8; color: #0f172a; margin-top: 10px; }
+    .note { font-size: 11px; color: #94a3b8; margin-top: 8px; line-height: 1.35; }
     .footer { text-align: center; font-size: 11px; color: #64748b; margin-top: 14px; }
+    .hidden { display: none !important; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin: 8px 0 4px; }
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 13px;
+    }
+    .status-msg { text-align: center; padding: 30px 10px; color: #94a3b8; font-size: 14px; }
   </style>
 </head>
 <body>
 
 <div class="card">
-  <div class="header">
-    <span class="badge">KONEKPAY ⚡</span>
-    <h1>Konek Print & Tech</h1>
-    <p class="sub">Elige tu método de pago preferido</p>
+  <button class="lock-btn hidden" id="lockBtn" onclick="abrirAdmin()" title="Administrar datos">🔒</button>
+
+  <div id="loadingView" class="status-msg">⏳ Cargando datos de cobro...</div>
+
+  <!-- VISTA PÚBLICA (CLIENTE) -->
+  <div id="publicView" class="hidden">
+    <div class="header">
+      <span class="badge">KONEKPAY ⚡</span>
+      <h1 id="uiNegocio">Negocio</h1>
+      <p class="sub">Elige tu método de pago preferido</p>
+    </div>
+
+    <div class="option-box">
+      <div class="option-title">
+        <span>1. Transferencia Bancaria (SPEI)</span>
+        <span class="tag-free">Sin comisiones</span>
+      </div>
+      <div class="bank-info">
+        <strong>Banco:</strong> <span id="uiBanco">-</span><br>
+        <strong>Titular:</strong> <span id="uiTitular">-</span><br>
+        <strong>CLABE:</strong> <span id="uiClabe">-</span>
+      </div>
+      <button class="btn btn-copy" id="copyBtn" onclick="copiarClabe()">📋 Copiar CLABE Interbancaria</button>
+      <a class="btn btn-wa" id="waBtn" href="#" target="_blank">💬 Enviar comprobante por WhatsApp</a>
+    </div>
+
+    <div class="option-box" id="mpBox">
+      <div class="option-title">
+        <span>2. Mercado Pago / Tarjetas</span>
+      </div>
+      <a class="btn btn-mp" id="mpBtn" href="#" target="_blank">💳 Pagar con Mercado Pago</a>
+      <p class="note">
+        ℹ️ Si tienes la app de <strong>Mercado Pago</strong>, se abrirá directo para pagar con tu saldo, tarjetas guardadas o Mercado Crédito.
+      </p>
+    </div>
+
+    <div class="footer">Tecnología KonekTag • Un toque lo cambia todo</div>
   </div>
 
-  <!-- OPCIÓN 1: TRANSFERENCIA + WHATSAPP -->
-  <div class="option-box">
-    <div class="option-title">
-      <span>1. Transferencia Bancaria (SPEI)</span>
-      <span class="tag-free">Sin comisiones</span>
+  <!-- VISTA ADMINISTRADOR (DUEÑO DEL LLAVERO) -->
+  <div id="adminView" class="hidden">
+    <div class="header">
+      <span class="badge">MODO DUEÑO 🔓</span>
+      <h1>Editar Datos de Cobro</h1>
+      <p class="sub">Actualiza tu cuenta en tiempo real</p>
     </div>
-    <div class="bank-info">
-      <strong>Banco:</strong> Mercado Pago<br>
-      <strong>Titular:</strong> Emmanuel Castro Acquart<br>
-      <strong>CLABE:</strong> <span id="clabeText">722969022321526424</span>
-    </div>
-    <button class="btn btn-copy" id="copyBtn" onclick="copiarClabe()">📋 Copiar CLABE Interbancaria</button>
-    <a class="btn btn-wa" href="https://wa.me/525585547950?text=Hola%2C%20te%20comparto%20mi%20comprobante%20de%20transferencia%20%F0%9F%A7%BE" target="_blank">
-      💬 Enviar comprobante por WhatsApp
-    </a>
-  </div>
 
-  <!-- OPCIÓN 2: MERCADO PAGO / CLIP -->
-  <div class="option-box">
-    <div class="option-title">
-      <span>2. Mercado Pago / Tarjetas</span>
-    </div>
-    <a class="btn btn-mp" href="https://link.mercadopago.com.mx/konekpt" target="_blank">
-      💳 Pagar con Mercado Pago
-    </a>
-    <p class="note">
-      ℹ️ Si tienes la app de <strong>Mercado Pago</strong>, se abrirá directo para pagar con tu saldo, tarjetas guardadas o Mercado Crédito.
-    </p>
-  </div>
+    <label>Nombre del Negocio</label>
+    <input type="text" id="inNegocio">
 
-  <div class="footer">Tecnología KonekTag • Un toque lo cambia todo</div>
+    <label>Banco (ej. BBVA, Nu, Mercado Pago)</label>
+    <input type="text" id="inBanco">
+
+    <label>Nombre del Titular</label>
+    <input type="text" id="inTitular">
+
+    <label>CLABE Interbancaria (18 dígitos)</label>
+    <input type="text" id="inClabe" maxlength="18">
+
+    <label>WhatsApp para comprobantes (con 52, ej. 525512345678)</label>
+    <input type="text" id="inWa">
+
+    <label>Link de pago Mercado Pago / PayPal (opcional)</label>
+    <input type="url" id="inMp" placeholder="https://mpago.la/...">
+
+    <button class="btn btn-save" id="saveBtn" onclick="guardarCambios()">💾 Guardar Cambios</button>
+    <button class="btn" style="background:transparent; color:#94a3b8; margin-top:6px;" onclick="cerrarAdmin()">Cancelar / Volver</button>
+  </div>
 </div>
 
 <script>
+  // PEGA AQUÍ TU URL /exec DE KonekPay_API:
+  const API_URL = "https://script.google.com/macros/s/AKfycbzZMeBUBE1vruC02uIdjwh66qomRWXUC6P0B0JIaVfgQN2Bg6ESKVZ6KSDu6ePZ1OBd/exec";
+
+  const params = new URLSearchParams(window.location.search);
+  const CLIENTE_ID = (params.get("id") || "konek-demo").trim().toLowerCase();
+  let adminPass = "";
+  let datosActuales = {};
+
+  function jsonpRequest(queryParams) {
+    return new Promise((resolve, reject) => {
+      const cb = "kp_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+      const script = document.createElement("script");
+      script.referrerPolicy = "no-referrer";
+
+      let url = "";
+      if (queryParams.action === "getPay") {
+        const packed = encodeURIComponent("getPay|" + queryParams.id + "|" + cb);
+        url = API_URL + "?q=" + packed;
+      } else {
+        queryParams.callback = cb;
+        const qs = Object.keys(queryParams).map(k => encodeURIComponent(k) + "=" + encodeURIComponent(queryParams[k])).join("&");
+        url = API_URL + "?" + qs;
+      }
+
+      const timer = setTimeout(() => {
+        delete window[cb];
+        script.remove();
+        reject(new Error("Tiempo de espera agotado"));
+      }, 15000);
+
+      window[cb] = (data) => {
+        clearTimeout(timer);
+        delete window[cb];
+        script.remove();
+        resolve(data);
+      };
+
+      script.onerror = () => {
+        clearTimeout(timer);
+        delete window[cb];
+        script.remove();
+        reject(new Error("Error de conexión con el servidor"));
+      };
+
+      script.src = url;
+      document.head.appendChild(script);
+    });
+  }
+
+  async function cargarDatos() {
+    try {
+      const res = await jsonpRequest({ action: "getPay", id: CLIENTE_ID });
+      if (!res.success) {
+        document.getElementById("loadingView").innerText = "⚠️ " + res.error;
+        return;
+      }
+      datosActuales = res.cuenta;
+      renderizarPublico();
+    } catch (e) {
+      document.getElementById("loadingView").innerText = "❌ " + e.message;
+    }
+  }
+
+  function renderizarPublico() {
+    document.getElementById("uiNegocio").innerText = datosActuales.negocio;
+    document.getElementById("uiBanco").innerText = datosActuales.banco;
+    document.getElementById("uiTitular").innerText = datosActuales.titular;
+    document.getElementById("uiClabe").innerText = datosActuales.clabe;
+
+    const waClean = String(datosActuales.whatsapp).replace(/\D/g, "");
+    document.getElementById("waBtn").href = "https://wa.me/" + waClean + "?text=" + encodeURIComponent("Hola, te comparto mi comprobante de transferencia 🧾");
+
+    const mpBox = document.getElementById("mpBox");
+    if (datosActuales.linkMp && datosActuales.linkMp.startsWith("http")) {
+      document.getElementById("mpBtn").href = datosActuales.linkMp;
+      mpBox.classList.remove("hidden");
+    } else {
+      mpBox.classList.add("hidden");
+    }
+
+    document.getElementById("loadingView").classList.add("hidden");
+    document.getElementById("adminView").classList.add("hidden");
+    document.getElementById("publicView").classList.remove("hidden");
+    document.getElementById("lockBtn").classList.remove("hidden");
+  }
+
   function copiarClabe() {
-    const clabe = document.getElementById("clabeText").innerText;
-    navigator.clipboard.writeText(clabe).then(() => {
+    navigator.clipboard.writeText(datosActuales.clabe).then(() => {
       const btn = document.getElementById("copyBtn");
       btn.innerText = "✅ ¡CLABE Copiada! Pégala en tu banco";
       btn.style.background = "#4ade80";
@@ -142,7 +281,70 @@
       }, 3000);
     });
   }
-</script>
 
+  function abrirAdmin() {
+    const pass = prompt("Ingresa tu contraseña de dueño para editar tus datos:");
+    if (!pass) return;
+    adminPass = pass;
+
+    document.getElementById("inNegocio").value = datosActuales.negocio;
+    document.getElementById("inBanco").value = datosActuales.banco;
+    document.getElementById("inTitular").value = datosActuales.titular;
+    document.getElementById("inClabe").value = datosActuales.clabe;
+    document.getElementById("inWa").value = datosActuales.whatsapp;
+    document.getElementById("inMp").value = datosActuales.linkMp;
+
+    document.getElementById("publicView").classList.add("hidden");
+    document.getElementById("lockBtn").classList.add("hidden");
+    document.getElementById("adminView").classList.remove("hidden");
+  }
+
+  function cerrarAdmin() {
+    renderizarPublico();
+  }
+
+  async function guardarCambios() {
+    const btn = document.getElementById("saveBtn");
+    btn.innerText = "⏳ Guardando...";
+    btn.disabled = true;
+
+    const payload = {
+      action: "updatePay",
+      id: CLIENTE_ID,
+      pass: adminPass,
+      negocio: document.getElementById("inNegocio").value.trim(),
+      banco: document.getElementById("inBanco").value.trim(),
+      titular: document.getElementById("inTitular").value.trim(),
+      clabe: document.getElementById("inClabe").value.trim(),
+      whatsapp: document.getElementById("inWa").value.trim(),
+      linkMp: document.getElementById("inMp").value.trim()
+    };
+
+    try {
+      const res = await jsonpRequest(payload);
+      if (!res.success) {
+        alert("⚠️ " + res.error);
+      } else {
+        datosActuales = {
+          negocio: payload.negocio,
+          banco: payload.banco,
+          titular: payload.titular,
+          clabe: payload.clabe,
+          whatsapp: payload.whatsapp,
+          linkMp: payload.linkMp
+        };
+        alert("✅ ¡Datos actualizados correctamente!");
+        renderizarPublico();
+      }
+    } catch (e) {
+      alert("❌ Error al guardar: " + e.message);
+    } finally {
+      btn.innerText = "💾 Guardar Cambios";
+      btn.disabled = false;
+    }
+  }
+
+  cargarDatos();
+</script>
 </body>
 </html>
