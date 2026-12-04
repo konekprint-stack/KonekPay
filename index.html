@@ -65,7 +65,7 @@
       font-size: 13px;
       font-weight: 700;
       color: #38bdf8;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -77,7 +77,26 @@
       border-radius: 8px;
       font-size: 11px;
     }
-    .bank-info { font-size: 13px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.5; }
+    .account-block {
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .account-block.last-block {
+      padding-bottom: 0;
+      margin-bottom: 10px;
+      border-bottom: none;
+    }
+    .account-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .bank-info { font-size: 13px; color: #cbd5e1; margin-bottom: 10px; line-height: 1.5; }
     .btn {
       display: block;
       width: 100%;
@@ -90,13 +109,22 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .btn-copy { background: #38bdf8; color: #0f172a; margin-bottom: 8px; }
-    .btn-wa { background: #22c55e; color: #052e16; }
+    .btn-copy { background: #38bdf8; color: #0f172a; }
+    .btn-copy-alt { background: #0284c7; color: #ffffff; }
+    .btn-wa { background: #22c55e; color: #052e16; margin-top: 4px; }
     .btn-mp { background: #009ee3; color: #ffffff; }
-    .btn-save { background: #38bdf8; color: #0f172a; margin-top: 10px; }
+    .btn-save { background: #38bdf8; color: #0f172a; margin-top: 14px; }
     .note { font-size: 11px; color: #94a3b8; margin-top: 8px; line-height: 1.35; }
     .footer { text-align: center; font-size: 11px; color: #64748b; margin-top: 14px; }
     .hidden { display: none !important; }
+    .section-divider {
+      font-size: 12px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin: 14px 0 6px;
+      padding-top: 10px;
+      border-top: 1px solid #334155;
+    }
     label { display: block; font-size: 12px; color: #94a3b8; margin: 8px 0 4px; }
     input {
       width: 100%;
@@ -125,27 +153,44 @@
       <p class="sub">Elige tu método de pago preferido</p>
     </div>
 
-    <div class="option-box">
+    <div class="option-box" id="speiBox">
       <div class="option-title">
         <span>1. Transferencia Bancaria (SPEI)</span>
         <span class="tag-free">Sin comisiones</span>
       </div>
-      <div class="bank-info">
-        <strong>Banco:</strong> <span id="uiBanco">-</span><br>
-        <strong>Titular:</strong> <span id="uiTitular">-</span><br>
-        <strong>CLABE:</strong> <span id="uiClabe">-</span>
+
+      <!-- CUENTA PRINCIPAL -->
+      <div class="account-block last-block" id="acc1Block">
+        <span class="account-tag hidden" id="acc1Label">Cuenta Principal</span>
+        <div class="bank-info">
+          <strong>Banco:</strong> <span id="uiBanco1">-</span><br>
+          <strong>Titular:</strong> <span id="uiTitular1">-</span><br>
+          <strong>CLABE:</strong> <span id="uiClabe1">-</span>
+        </div>
+        <button class="btn btn-copy" id="copyBtn1" onclick="copiarClabe(1)">📋 Copiar CLABE Interbancaria</button>
       </div>
-      <button class="btn btn-copy" id="copyBtn" onclick="copiarClabe()">📋 Copiar CLABE Interbancaria</button>
+
+      <!-- CUENTA SECUNDARIA (SOLO VISIBLE SI ESTÁ CONFIGURADA) -->
+      <div class="account-block last-block hidden" id="acc2Block">
+        <span class="account-tag">Cuenta Alternativa</span>
+        <div class="bank-info">
+          <strong>Banco:</strong> <span id="uiBanco2">-</span><br>
+          <strong>Titular:</strong> <span id="uiTitular2">-</span><br>
+          <strong>CLABE:</strong> <span id="uiClabe2">-</span>
+        </div>
+        <button class="btn btn-copy btn-copy-alt" id="copyBtn2" onclick="copiarClabe(2)">📋 Copiar CLABE Alternativa</button>
+      </div>
+
       <a class="btn btn-wa" id="waBtn" href="#" target="_blank">💬 Enviar comprobante por WhatsApp</a>
     </div>
 
     <div class="option-box" id="mpBox">
       <div class="option-title">
-        <span>2. Mercado Pago / Tarjetas</span>
+        <span id="mpTitle">2. Pago con Link / Tarjetas</span>
       </div>
-      <a class="btn btn-mp" id="mpBtn" href="#" target="_blank">💳 Pagar con Mercado Pago</a>
+      <a class="btn btn-mp" id="mpBtn" href="#" target="_blank">💳 Pagar con Mercado Pago / Link</a>
       <p class="note">
-        ℹ️ Si tienes la app de <strong>Mercado Pago</strong>, se abrirá directo para pagar con tu saldo, tarjetas guardadas o Mercado Crédito.
+        ℹ️ Paga con tarjeta, saldo en cuenta o transferencia directa desde la pasarela.
       </p>
     </div>
 
@@ -157,25 +202,37 @@
     <div class="header">
       <span class="badge">MODO DUEÑO 🔓</span>
       <h1>Editar Datos de Cobro</h1>
-      <p class="sub">Actualiza tu cuenta en tiempo real</p>
+      <p class="sub">Si dejas la Cuenta 2 vacía, solo se mostrará 1 cuenta</p>
     </div>
 
     <label>Nombre del Negocio</label>
     <input type="text" id="inNegocio">
 
-    <label>Banco (ej. BBVA, Nu, Mercado Pago)</label>
-    <input type="text" id="inBanco">
-
-    <label>Nombre del Titular</label>
-    <input type="text" id="inTitular">
-
-    <label>CLABE Interbancaria (18 dígitos)</label>
-    <input type="text" id="inClabe" maxlength="18">
-
     <label>WhatsApp para comprobantes (con 52, ej. 525512345678)</label>
     <input type="text" id="inWa">
 
-    <label>Link de pago Mercado Pago / PayPal (opcional)</label>
+    <div class="section-divider">🏦 Cuenta Bancaria 1 (Principal)</div>
+    <label>Banco 1 (ej. BBVA, Nu, Mercado Pago)</label>
+    <input type="text" id="inBanco1">
+
+    <label>Titular 1</label>
+    <input type="text" id="inTitular1">
+
+    <label>CLABE 1 (18 dígitos)</label>
+    <input type="text" id="inClabe1" maxlength="18">
+
+    <div class="section-divider">🏦 Cuenta Bancaria 2 (Opcional)</div>
+    <label>Banco 2 (déjalo vacío si solo usas 1 cuenta)</label>
+    <input type="text" id="inBanco2" placeholder="Opcional">
+
+    <label>Titular 2</label>
+    <input type="text" id="inTitular2" placeholder="Opcional">
+
+    <label>CLABE 2 (18 dígitos)</label>
+    <input type="text" id="inClabe2" maxlength="18" placeholder="Opcional">
+
+    <div class="section-divider">💳 Liga de Pago (Opcional)</div>
+    <label>Link de pago Mercado Pago / PayPal</label>
     <input type="url" id="inMp" placeholder="https://mpago.la/...">
 
     <button class="btn btn-save" id="saveBtn" onclick="guardarCambios()">💾 Guardar Cambios</button>
@@ -192,7 +249,7 @@
   let adminPass = "";
   let datosActuales = {};
 
- function jsonpRequest(queryParams) {
+  function jsonpRequest(queryParams) {
     return new Promise((resolve, reject) => {
       const cb = "kp_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
       const script = document.createElement("script");
@@ -235,6 +292,7 @@
       document.head.appendChild(script);
     });
   }
+
   async function cargarDatos() {
     try {
       const res = await jsonpRequest({ action: "getPay", id: CLIENTE_ID });
@@ -251,9 +309,39 @@
 
   function renderizarPublico() {
     document.getElementById("uiNegocio").innerText = datosActuales.negocio;
-    document.getElementById("uiBanco").innerText = datosActuales.banco;
-    document.getElementById("uiTitular").innerText = datosActuales.titular;
-    document.getElementById("uiClabe").innerText = datosActuales.clabe;
+
+    // Cuenta 1
+    document.getElementById("uiBanco1").innerText = datosActuales.banco || "-";
+    document.getElementById("uiTitular1").innerText = datosActuales.titular || "-";
+    document.getElementById("uiClabe1").innerText = datosActuales.clabe || "-";
+
+    // Cuenta 2 (solo si tiene CLABE o Banco configurado)
+    const tieneCuenta2 = Boolean(
+      (datosActuales.clabe2 && datosActuales.clabe2.trim() !== "") ||
+      (datosActuales.banco2 && datosActuales.banco2.trim() !== "")
+    );
+
+    const acc1Block = document.getElementById("acc1Block");
+    const acc1Label = document.getElementById("acc1Label");
+    const acc2Block = document.getElementById("acc2Block");
+    const copyBtn1 = document.getElementById("copyBtn1");
+
+    if (tieneCuenta2) {
+      document.getElementById("uiBanco2").innerText = datosActuales.banco2 || "-";
+      document.getElementById("uiTitular2").innerText = datosActuales.titular2 || datosActuales.titular || "-";
+      document.getElementById("uiClabe2").innerText = datosActuales.clabe2 || "-";
+
+      acc1Block.classList.remove("last-block");
+      acc1Label.classList.remove("hidden");
+      acc2Block.classList.remove("hidden");
+      copyBtn1.innerText = "📋 Copiar CLABE 1 (" + (datosActuales.banco || "Principal") + ")";
+      document.getElementById("copyBtn2").innerText = "📋 Copiar CLABE 2 (" + (datosActuales.banco2 || "Alternativa") + ")";
+    } else {
+      acc1Block.classList.add("last-block");
+      acc1Label.classList.add("hidden");
+      acc2Block.classList.add("hidden");
+      copyBtn1.innerText = "📋 Copiar CLABE Interbancaria";
+    }
 
     const waClean = String(datosActuales.whatsapp).replace(/\D/g, "");
     document.getElementById("waBtn").href = "https://wa.me/" + waClean + "?text=" + encodeURIComponent("Hola, te comparto mi comprobante de transferencia 🧾");
@@ -272,14 +360,20 @@
     document.getElementById("lockBtn").classList.remove("hidden");
   }
 
-  function copiarClabe() {
-    navigator.clipboard.writeText(datosActuales.clabe).then(() => {
-      const btn = document.getElementById("copyBtn");
+  function copiarClabe(num) {
+    const texto = num === 2 ? datosActuales.clabe2 : datosActuales.clabe;
+    const btn = document.getElementById(num === 2 ? "copyBtn2" : "copyBtn1");
+    const originalText = btn.innerText;
+    const originalBg = num === 2 ? "#0284c7" : "#38bdf8";
+
+    navigator.clipboard.writeText(texto).then(() => {
       btn.innerText = "✅ ¡CLABE Copiada! Pégala en tu banco";
       btn.style.background = "#4ade80";
+      btn.style.color = "#052e16";
       setTimeout(() => {
-        btn.innerText = "📋 Copiar CLABE Interbancaria";
-        btn.style.background = "#38bdf8";
+        btn.innerText = originalText;
+        btn.style.background = originalBg;
+        btn.style.color = num === 2 ? "#ffffff" : "#0f172a";
       }, 3000);
     });
   }
@@ -289,12 +383,15 @@
     if (!pass) return;
     adminPass = pass;
 
-    document.getElementById("inNegocio").value = datosActuales.negocio;
-    document.getElementById("inBanco").value = datosActuales.banco;
-    document.getElementById("inTitular").value = datosActuales.titular;
-    document.getElementById("inClabe").value = datosActuales.clabe;
-    document.getElementById("inWa").value = datosActuales.whatsapp;
-    document.getElementById("inMp").value = datosActuales.linkMp;
+    document.getElementById("inNegocio").value = datosActuales.negocio || "";
+    document.getElementById("inWa").value = datosActuales.whatsapp || "";
+    document.getElementById("inBanco1").value = datosActuales.banco || "";
+    document.getElementById("inTitular1").value = datosActuales.titular || "";
+    document.getElementById("inClabe1").value = datosActuales.clabe || "";
+    document.getElementById("inBanco2").value = datosActuales.banco2 || "";
+    document.getElementById("inTitular2").value = datosActuales.titular2 || "";
+    document.getElementById("inClabe2").value = datosActuales.clabe2 || "";
+    document.getElementById("inMp").value = datosActuales.linkMp || "";
 
     document.getElementById("publicView").classList.add("hidden");
     document.getElementById("lockBtn").classList.add("hidden");
@@ -315,10 +412,13 @@
       id: CLIENTE_ID,
       pass: adminPass,
       negocio: document.getElementById("inNegocio").value.trim(),
-      banco: document.getElementById("inBanco").value.trim(),
-      titular: document.getElementById("inTitular").value.trim(),
-      clabe: document.getElementById("inClabe").value.trim(),
       whatsapp: document.getElementById("inWa").value.trim(),
+      banco: document.getElementById("inBanco1").value.trim(),
+      titular: document.getElementById("inTitular1").value.trim(),
+      clabe: document.getElementById("inClabe1").value.trim(),
+      banco2: document.getElementById("inBanco2").value.trim(),
+      titular2: document.getElementById("inTitular2").value.trim(),
+      clabe2: document.getElementById("inClabe2").value.trim(),
       linkMp: document.getElementById("inMp").value.trim()
     };
 
@@ -329,10 +429,13 @@
       } else {
         datosActuales = {
           negocio: payload.negocio,
+          whatsapp: payload.whatsapp,
           banco: payload.banco,
           titular: payload.titular,
           clabe: payload.clabe,
-          whatsapp: payload.whatsapp,
+          banco2: payload.banco2,
+          titular2: payload.titular2,
+          clabe2: payload.clabe2,
           linkMp: payload.linkMp
         };
         alert("✅ ¡Datos actualizados correctamente!");
