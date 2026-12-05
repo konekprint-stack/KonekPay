@@ -44,6 +44,7 @@
     }
     .header { text-align: center; margin-bottom: 20px; }
     .badge {
+      display: inline-block;
       background: rgba(56, 189, 248, 0.15);
       color: #38bdf8;
       padding: 4px 12px;
@@ -51,6 +52,17 @@
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 1px;
+    }
+    .business-logo {
+      display: block;
+      width: 78px;
+      height: 78px;
+      object-fit: cover;
+      border-radius: 50%;
+      margin: 12px auto 6px;
+      border: 2px solid #38bdf8;
+      background: #0f172a;
+      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.25);
     }
     h1 { font-size: 20px; margin: 10px 0 4px; }
     p.sub { color: #94a3b8; font-size: 13px; margin: 0; }
@@ -126,7 +138,7 @@
       border-top: 1px solid #334155;
     }
     label { display: block; font-size: 12px; color: #94a3b8; margin: 8px 0 4px; }
-    input {
+    input[type="text"], input[type="url"] {
       width: 100%;
       padding: 10px;
       border-radius: 8px;
@@ -134,6 +146,37 @@
       background: #0f172a;
       color: #f8fafc;
       font-size: 13px;
+    }
+    .logo-upload-box {
+      background: #0f172a;
+      border: 1px dashed #475569;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-top: 6px;
+    }
+    .logo-preview {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #38bdf8;
+      margin: 0 auto 8px;
+      display: block;
+    }
+    .logo-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
     }
     .status-msg { text-align: center; padding: 30px 10px; color: #94a3b8; font-size: 14px; }
   </style>
@@ -149,6 +192,7 @@
   <div id="publicView" class="hidden">
     <div class="header">
       <span class="badge">KONEKPAY ⚡</span>
+      <img id="uiLogo" class="business-logo hidden" src="" alt="Logo del negocio" onerror="this.classList.add('hidden')">
       <h1 id="uiNegocio">Negocio</h1>
       <p class="sub">Elige tu método de pago preferido</p>
     </div>
@@ -202,7 +246,22 @@
     <div class="header">
       <span class="badge">MODO DUEÑO 🔓</span>
       <h1>Editar Datos de Cobro</h1>
-      <p class="sub">Si dejas la Cuenta 2 vacía, solo se mostrará 1 cuenta</p>
+      <p class="sub">Personaliza tu marca y cuentas bancarias</p>
+    </div>
+
+    <label>Logotipo del Negocio (Opcional)</label>
+    <div class="logo-upload-box">
+      <img id="adminLogoPreview" class="logo-preview hidden" src="" alt="Vista previa logo">
+      <div class="logo-actions">
+        <label for="inLogoFile" class="btn-mini" style="background:#38bdf8; color:#0f172a; margin:0;">
+          🖼️ Subir / Cambiar Logo
+        </label>
+        <input type="file" id="inLogoFile" accept="image/*" style="display:none;">
+        <button type="button" id="btnRemoveLogo" class="btn-mini hidden" style="background:#ef4444; color:#fff;" onclick="quitarLogo()">
+          🗑️ Quitar
+        </button>
+      </div>
+      <span style="display:block; font-size:11px; color:#64748b; margin-top:6px;">Se optimiza automáticamente en formato circular</span>
     </div>
 
     <label>Nombre del Negocio</label>
@@ -248,6 +307,8 @@
   const CLIENTE_ID = (params.get("id") || "konek-demo").trim().toLowerCase();
   let adminPass = "";
   let datosActuales = {};
+  let nuevoLogoBase64 = "";
+  let eliminarLogoFlag = false;
 
   function jsonpRequest(queryParams) {
     return new Promise((resolve, reject) => {
@@ -293,6 +354,52 @@
     });
   }
 
+  // Compresión automática de logotipo (máx 320px) para subida rápida desde celular
+  document.getElementById("inLogoFile").addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const maxSide = 320;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        nuevoLogoBase64 = canvas.toDataURL("image/jpeg", 0.85);
+        eliminarLogoFlag = false;
+
+        const prev = document.getElementById("adminLogoPreview");
+        prev.src = nuevoLogoBase64;
+        prev.classList.remove("hidden");
+        document.getElementById("btnRemoveLogo").classList.remove("hidden");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function quitarLogo() {
+    nuevoLogoBase64 = "";
+    eliminarLogoFlag = true;
+    document.getElementById("inLogoFile").value = "";
+    const prev = document.getElementById("adminLogoPreview");
+    prev.src = "";
+    prev.classList.add("hidden");
+    document.getElementById("btnRemoveLogo").classList.add("hidden");
+  }
+
   async function cargarDatos() {
     try {
       const res = await jsonpRequest({ action: "getPay", id: CLIENTE_ID });
@@ -310,12 +417,22 @@
   function renderizarPublico() {
     document.getElementById("uiNegocio").innerText = datosActuales.negocio;
 
+    // Mostrar logotipo si existe
+    const uiLogo = document.getElementById("uiLogo");
+    if (datosActuales.logoUrl && datosActuales.logoUrl.startsWith("http")) {
+      uiLogo.src = datosActuales.logoUrl;
+      uiLogo.classList.remove("hidden");
+    } else {
+      uiLogo.src = "";
+      uiLogo.classList.add("hidden");
+    }
+
     // Cuenta 1
     document.getElementById("uiBanco1").innerText = datosActuales.banco || "-";
     document.getElementById("uiTitular1").innerText = datosActuales.titular || "-";
     document.getElementById("uiClabe1").innerText = datosActuales.clabe || "-";
 
-    // Cuenta 2 (solo si tiene CLABE o Banco configurado)
+    // Cuenta 2 (solo si está configurada)
     const tieneCuenta2 = Boolean(
       (datosActuales.clabe2 && datosActuales.clabe2.trim() !== "") ||
       (datosActuales.banco2 && datosActuales.banco2.trim() !== "")
@@ -382,6 +499,21 @@
     const pass = prompt("Ingresa tu contraseña de dueño para editar tus datos:");
     if (!pass) return;
     adminPass = pass;
+    nuevoLogoBase64 = "";
+    eliminarLogoFlag = false;
+    document.getElementById("inLogoFile").value = "";
+
+    const prev = document.getElementById("adminLogoPreview");
+    const btnRem = document.getElementById("btnRemoveLogo");
+    if (datosActuales.logoUrl && datosActuales.logoUrl.startsWith("http")) {
+      prev.src = datosActuales.logoUrl;
+      prev.classList.remove("hidden");
+      btnRem.classList.remove("hidden");
+    } else {
+      prev.src = "";
+      prev.classList.add("hidden");
+      btnRem.classList.add("hidden");
+    }
 
     document.getElementById("inNegocio").value = datosActuales.negocio || "";
     document.getElementById("inWa").value = datosActuales.whatsapp || "";
@@ -419,11 +551,28 @@
       banco2: document.getElementById("inBanco2").value.trim(),
       titular2: document.getElementById("inTitular2").value.trim(),
       clabe2: document.getElementById("inClabe2").value.trim(),
-      linkMp: document.getElementById("inMp").value.trim()
+      linkMp: document.getElementById("inMp").value.trim(),
+      logoBase64: nuevoLogoBase64,
+      removeLogo: eliminarLogoFlag
     };
 
     try {
-      const res = await jsonpRequest(payload);
+      let res;
+      const cleanBase = API_URL.trim().replace(/\/u\/\d+\//, "/").replace(/\/+$/, "");
+
+      // Si hay imagen Base64 nueva, usamos POST; si solo son datos de texto, usamos JSONP GET
+      if (nuevoLogoBase64) {
+        const response = await fetch(cleanBase, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        res = await response.json();
+      } else {
+        delete payload.logoBase64;
+        res = await jsonpRequest(payload);
+      }
+
       if (!res.success) {
         alert("⚠️ " + res.error);
       } else {
@@ -436,9 +585,10 @@
           banco2: payload.banco2,
           titular2: payload.titular2,
           clabe2: payload.clabe2,
-          linkMp: payload.linkMp
+          linkMp: payload.linkMp,
+          logoUrl: res.logoUrl !== undefined ? res.logoUrl : datosActuales.logoUrl
         };
-        alert("✅ ¡Datos actualizados correctamente!");
+        alert("✅ ¡Datos y logotipo actualizados!");
         renderizarPublico();
       }
     } catch (e) {
